@@ -6,12 +6,13 @@ dependencies = [
     "boto3>=1.44.15",
     "httpx>=0.29.0",
     "pydantic>=2.14.4",
-    "strands-agents>=1.68.0",
+    "strands-agents[cost-estimator]>=1.68.0",
 ]
 
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
+    "strands-agents-evals>=1.13.2",
 ]
 
 [tool.pytest.ini_options]
