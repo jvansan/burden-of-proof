@@ -1,0 +1,49 @@
+import time
+import xml.etree.ElementTree as ET
+
+import httpx
+
+from claim_checker.models import Record
+
+BASE = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
+PARAMS = {"tool": "burden-of-proof", "email": "jeffreyavansanten@gmail.com"}
+MIN_INTERVAL = 0.34  # NCBI allows 3 requests/second without an API key
+
+
+def _get(client: httpx.Client, path: str, **params) -> httpx.Response:
+    time.sleep(MIN_INTERVAL)
+    resp = client.get(f"{BASE}/{path}", params={**PARAMS, **params}, timeout=30)
+    resp.raise_for_status()
+    return resp
+
+
+def parse_records(xml_text: str) -> list[Record]:
+    root = ET.fromstring(xml_text)
+    records = []
+    for art in root.findall("PubmedArticle"):
+        pmid = art.findtext("MedlineCitation/PMID", default="")
+        title = "".join(art.find("MedlineCitation/Article/ArticleTitle").itertext()) if art.find(
+            "MedlineCitation/Article/ArticleTitle"
+        ) is not None else ""
+        abstract = " ".join(
+            "".join(t.itertext()) for t in art.findall("MedlineCitation/Article/Abstract/AbstractText")
+        )
+        year = art.findtext("MedlineCitation/Article/Journal/JournalIssue/PubDate/Year", default="")
+        pub_types = [
+            (pt.text or "") for pt in art.findall("MedlineCitation/Article/PublicationTypeList/PublicationType")
+        ]
+        records.append(Record(pmid=pmid, title=title, year=year, abstract=abstract, pub_types=pub_types))
+    return records
+
+
+def search_pubmed(query: str, max_records: int = 30) -> list[Record]:
+    """Search PubMed with `query` and return up to `max_records` records."""
+    with httpx.Client() as client:
+        ids = (
+            _get(client, "esearch.fcgi", db="pubmed", term=query, retmax=max_records, sort="relevance", retmode="json")
+            .json()["esearchresult"]["idlist"]
+        )
+        if not ids:
+            return []
+        xml_text = _get(client, "efetch.fcgi", db="pubmed", id=",".join(ids), retmode="xml").text
+    return parse_records(xml_text)
