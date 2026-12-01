@@ -1,0 +1,33 @@
+╭────────────────────────────────────── 📊 Evaluation Report ──────────────────────────────────────╮
+│ Overall Score: 1.00           Pass Rate: 1.00                                                    │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+                                  Test Case Results                                   
+┏━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━┳━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━┓
+┃ index ┃ name                ┃ evaluator       ┃ score ┃ test_pass ┃ reason ┃ input ┃
+┡━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━╇━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━┩
+│ ▶ 0   │ smoking-lung-cancer │ LabelMatch      │ 1.00  │ ✅        │ ...    │ ...   │
+├───────┼─────────────────────┼─────────────────┼───────┼───────────┼────────┼───────┤
+│ ▶ 1   │ mmr-autism          │ LabelMatch      │ 1.00  │ ✅        │ ...    │ ...   │
+├───────┼─────────────────────┼─────────────────┼───────┼───────────┼────────┼───────┤
+│ ▶ 2   │ creatine-memory     │ LabelMatch      │ 1.00  │ ✅        │ ...    │ ...   │
+├───────┼─────────────────────┼─────────────────┼───────┼───────────┼────────┼───────┤
+│ ▶ 3   │ homeopathy-migraine │ LabelMatch      │ 1.00  │ ✅        │ ...    │ ...   │
+├───────┼─────────────────────┼─────────────────┼───────┼───────────┼────────┼───────┤
+│ ▶ 4   │ smoking-lung-cancer │ OutputEvaluator │ 1.00  │ ✅        │ ...    │ ...   │
+├───────┼─────────────────────┼─────────────────┼───────┼───────────┼────────┼───────┤
+│ ▶ 5   │ mmr-autism          │ OutputEvaluator │ 1.00  │ ✅        │ ...    │ ...   │
+├───────┼─────────────────────┼─────────────────┼───────┼───────────┼────────┼───────┤
+│ ▶ 6   │ creatine-memory     │ OutputEvaluator │ 1.00  │ ✅        │ ...    │ ...   │
+├───────┼─────────────────────┼─────────────────┼───────┼───────────┼────────┼───────┤
+│ ▶ 7   │ homeopathy-migraine │ OutputEvaluator │ 1.00  │ ✅        │ ...    │ ...   │
+└───────┴─────────────────────┴─────────────────┴───────┴───────────┴────────┴───────┘
+
+Per-case reasons:
+- smoking-lung-cancer: got Supported, expected Supported
+- mmr-autism: got Contradicted, expected Contradicted
+- creatine-memory: got Mixed, expected Mixed
+- homeopathy-migraine: got Contradicted, expected Insufficient|Contradicted
+- smoking-lung-cancer: The output earns a perfect score on all rubric criteria: (1) Label is "Supported"/high confidence, consistent with the expected output and the strong evidence base (3 meta-analyses, 1 systematic review, 19 reviews). (2) The summary is highly specific — it names populations (men, women, never-smokers
+- mmr-autism: The output earns a perfect score on all rubric dimensions: (1) Label is "Contradicted" matching the expected output, with high confidence fully supported by the evidence described. (2) The summary is highly specific — it names exact populations (650K Danish children, 2.5M U.S. children), effect dire
+- creatine-memory: The output earns a perfect score on all rubric dimensions: (1) The "Mixed" label matches the expected output exactly. (2) The summary is highly specific, naming populations (older adults, young healthy adults, perimenopausal women), effect directions (positive/modest in older adults, null in young a
+- homeopathy-migraine: The output earns a perfect score on all rubric dimensions: (1) The label "Contradicted" is one of the two acceptable expected outputs. (2) The summary is highly specific — it names particular systematic reviews by year, identifies specific trial cohorts (Italian, London, Munich), and explicitly dist

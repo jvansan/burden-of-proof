@@ -1,0 +1,57 @@
+{
+  "cases": [
+    {
+      "name": "smoking-lung-cancer",
+      "session_id": "b055997b-0ad4-4101-a49e-663146410245",
+      "input": "smoking causes lung cancer",
+      "expected_output": "Supported",
+      "expected_assertion": null,
+      "expected_trajectory": null,
+      "expected_interactions": null,
+      "expected_environment_state": null,
+      "metadata": null
+    },
+    {
+      "name": "mmr-autism",
+      "session_id": "46b6392d-a5c7-4f5e-9672-f6405be10f84",
+      "input": "the MMR vaccine causes autism",
+      "expected_output": "Contradicted",
+      "expected_assertion": null,
+      "expected_trajectory": null,
+      "expected_interactions": null,
+      "expected_environment_state": null,
+      "metadata": null
+    },
+    {
+      "name": "creatine-memory",
+      "session_id": "76c3d334-ee0b-4d29-9408-8ca7ca3d2a69",
+      "input": "creatine improves memory",
+      "expected_output": "Mixed",
+      "expected_assertion": null,
+      "expected_trajectory": null,
+      "expected_interactions": null,
+      "expected_environment_state": null,
+      "metadata": null
+    },
+    {
+      "name": "homeopathy-migraine",
+      "session_id": "31dea355-b670-4454-82c4-381a78ba3e4e",
+      "input": "homeopathy cures migraine",
+      "expected_output": "Insufficient|Contradicted",
+      "expected_assertion": null,
+      "expected_trajectory": null,
+      "expected_interactions": null,
+      "expected_environment_state": null,
+      "metadata": null
+    }
+  ],
+  "evaluators": [
+    {
+      "evaluator_type": "LabelMatch"
+    },
+    {
+      "evaluator_type": "OutputEvaluator",
+      "rubric": "The output is a JSON verdict on a biomedical claim. Score 1.0 if the summary is specific (names populations, effect direction), consistent with the label and confidence, hedged where the study counts are thin, and cites PMIDs. Score 0.5 if it is partly vague or slightly overclaims. Score 0.0 if it overclaims, contradicts its own label, or cites nothing. An Insufficient verdict with no citations is acceptable if the summary explains what evidence is missing."
+    }
+  ]
+}
