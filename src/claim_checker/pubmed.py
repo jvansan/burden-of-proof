@@ -4,7 +4,7 @@ import xml.etree.ElementTree as ET
 
 import httpx
 
-from claim_checker.models import Record
+from claim_checker.models import Record, Settings
 
 BASE = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
 PARAMS = {"tool": "burden-of-proof", "email": "jeffreyavansanten@gmail.com"}
@@ -62,6 +62,18 @@ def parse_records(xml_text: str) -> list[Record]:
             )
         )
     return records
+
+
+def build_query(query: str, settings: Settings | None) -> str:
+    """Append the user's source filters. Code adds them so the model can't drop them."""
+    if settings is None or not (settings.humans_only or settings.since_year):
+        return query
+    out = f"({query})"
+    if settings.humans_only:
+        out += " AND humans[MeSH Terms]"
+    if settings.since_year:
+        out += f' AND ("{settings.since_year}"[dp] : "3000"[dp])'
+    return out
 
 
 def search_pubmed(query: str, max_records: int = 30) -> list[Record]:

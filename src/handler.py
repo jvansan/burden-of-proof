@@ -3,6 +3,9 @@ import json
 import logging
 from pathlib import Path
 
+from pydantic import ValidationError
+
+from claim_checker.models import Settings
 from claim_checker.service import check_claim
 
 logging.getLogger().setLevel(logging.INFO)
@@ -25,8 +28,16 @@ def handler(event, context):
         if event.get("isBase64Encoded"):
             raw = base64.b64decode(raw).decode()
         try:
-            claim = json.loads(raw).get("claim", "")
-            verdict = check_claim(claim)
+            body = json.loads(raw)
+            if not isinstance(body, dict):
+                raise ValueError("Request body must be a JSON object.")
+            settings = Settings.model_validate(body.get("settings") or {})
+            verdict = check_claim(body.get("claim", ""), settings)
+        except ValidationError as exc:
+            msg = "; ".join(
+                f"settings.{'.'.join(str(p) for p in e['loc'])}: {e['msg']}" for e in exc.errors()
+            )
+            return _response(400, json.dumps({"error": f"Invalid settings: {msg}"}))
         except (ValueError, json.JSONDecodeError) as exc:
             return _response(400, json.dumps({"error": str(exc)}))
         except Exception:

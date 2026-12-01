@@ -31,6 +31,19 @@
   .steps { display:flex; gap:8px; margin-top:12px; font-size:.85rem; }
   .steps span { padding:4px 10px; border-radius:6px; border:1px solid var(--line); color:var(--muted); }
   .steps span.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  details.custom { margin:12px 0 0; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:10px 16px; }
+  details.custom summary { cursor:pointer; font-weight:600; font-size:.95rem; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:14px 18px; margin-top:14px; }
+  .grid .full { grid-column:1 / -1; }
+  .grid label { display:block; font-size:.85rem; font-weight:600; margin-bottom:4px; }
+  .grid textarea, .grid select, .grid input[type=number] { width:100%; padding:10px 12px; font:inherit; font-size:.95rem; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  .grid textarea { resize:vertical; min-height:60px; }
+  .grid label.check { display:flex; gap:8px; align-items:center; font-weight:600; margin:0; }
+  .grid input[type=checkbox] { width:auto; flex:none; }
+  .hint { font-size:.8rem; color:var(--muted); margin:4px 0 0; font-weight:400; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin:10px 0 0; }
+  .blocked h3 { font:700 1.5rem Georgia, serif; color:#b42318; margin:0 0 8px; }
+  @media (max-width:560px) { .grid { grid-template-columns:1fr; } form { flex-direction:column; } }
   footer { margin-top:40px; font-size:.8rem; color:var(--muted); }
 </style>
 </head>
@@ -42,6 +55,36 @@
     <input id="claim" maxlength="300" placeholder="e.g. creatine improves memory" required>
     <button id="go">Check</button>
   </form>
+  <details class="custom" id="custom">
+    <summary>Customize</summary>
+    <div class="grid">
+      <div class="full">
+        <label for="context">Personal context</label>
+        <textarea id="context" maxlength="300" placeholder="e.g. I'm 68, vegetarian, on metformin"></textarea>
+        <p class="hint">Names and contact details are masked before any agent sees them.</p>
+      </div>
+      <div>
+        <label for="since">Published since</label>
+        <input id="since" type="number" min="1950" max="2026" step="1" placeholder="any year">
+      </div>
+      <div>
+        <label class="check" style="margin-top:26px"><input id="humans" type="checkbox"> Human studies only</label>
+      </div>
+      <div>
+        <label for="strict">Evidence standard</label>
+        <select id="strict"><option value="lenient">Lenient</option><option value="standard" selected>Standard</option><option value="strict">Strict</option></select>
+        <p class="hint" id="strictHint"></p>
+      </div>
+      <div>
+        <label for="rewrites">Skeptic rewrites</label>
+        <select id="rewrites"><option>0</option><option>1</option><option selected>2</option><option>3</option></select>
+        <p class="hint">Maximum times the Skeptic can send a draft back.</p>
+      </div>
+      <div class="full">
+        <label class="check"><input id="guard" type="checkbox" checked> Screen with Bedrock Guardrails</label>
+      </div>
+    </div>
+  </details>
   <p class="examples">Try:
     <a>creatine improves memory</a><a>vitamin C prevents the common cold</a><a>intermittent fasting improves insulin sensitivity</a>
   </p>
@@ -50,10 +93,36 @@
   <footer>Reads PubMed titles, abstracts and publication types only. Not medical advice.</footer>
 </main>
 <script>
-const STRONG = ["Meta-Analysis", "Systematic Review", "Randomized Controlled Trial"];
+const STRONG_BY = {
+  lenient: ["Meta-Analysis", "Systematic Review", "Randomized Controlled Trial", "Clinical Trial", "Controlled Clinical Trial"],
+  standard: ["Meta-Analysis", "Systematic Review", "Randomized Controlled Trial"],
+  strict: ["Meta-Analysis", "Systematic Review"],
+};
+const STRICT_HINT = { lenient: "Clinical trials count as strong evidence", standard: "Meta-analyses, systematic reviews and RCTs count", strict: "Only meta-analyses and systematic reviews count" };
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 document.querySelectorAll(".examples a").forEach((a) => a.onclick = () => { $("claim").value = a.textContent; $("f").requestSubmit(); });
+
+const showHint = () => $("strictHint").textContent = STRICT_HINT[$("strict").value];
+$("strict").onchange = showHint; showHint();
+
+function settings() {
+  const s = { context: $("context").value.trim(), humans_only: $("humans").checked, strictness: $("strict").value, max_rewrites: Number($("rewrites").value), guardrail: $("guard").checked };
+  const y = $("since").value.trim();
+  if (y) s.since_year = Number(y);
+  return s;
+}
+
+function chips(s) {
+  s = s || {}; const c = [];
+  if (s.strictness && s.strictness !== "standard") c.push(s.strictness);
+  if (s.humans_only) c.push("humans only");
+  if (s.since_year) c.push("since " + s.since_year);
+  if (s.max_rewrites != null && s.max_rewrites !== 2) c.push(s.max_rewrites + (s.max_rewrites === 1 ? " rewrite max" : " rewrites max"));
+  if (s.context) c.push("context: " + (s.context.length > 40 ? s.context.slice(0, 40) + "…" : s.context));
+  if (s.guardrail === false) c.push("guardrail off");
+  return c.length ? `<div class="chips">${c.map((x) => `<span class="pill">${esc(x)}</span>`).join("")}</div>` : "";
+}
 
 let timer;
 function progress() {
@@ -67,7 +136,7 @@ $("f").onsubmit = async (e) => {
   e.preventDefault();
   $("go").disabled = true; $("out").innerHTML = ""; progress();
   try {
-    const r = await fetch("check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ claim: $("claim").value }) });
+    const r = await fetch("check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ claim: $("claim").value, settings: settings() }) });
     const v = await r.json();
     if (!r.ok) throw new Error(v.error || r.statusText);
     render(v);
@@ -78,11 +147,17 @@ $("f").onsubmit = async (e) => {
 };
 
 function render(v) {
+  if (v.blocked) {
+    $("out").innerHTML = `<div class="card blocked"><h3>Blocked by Bedrock Guardrails</h3><p>${esc(v.summary)}</p></div>`;
+    return;
+  }
+  const STRONG = STRONG_BY[(v.settings && v.settings.strictness) || "standard"] || STRONG_BY.standard;
   const counts = Object.entries(v.study_counts || {});
   const max = Math.max(1, ...counts.map(([, n]) => n));
   $("out").innerHTML = `<div class="card">
     <div class="verdict"><span class="label ${esc(v.label)}">${esc(v.label)}</span>
       <span class="pill">confidence: ${esc(v.confidence)}</span>${v.cached ? '<span class="pill">cached</span>' : ""}</div>
+    ${chips(v.settings)}
     <p>${esc(v.summary)}</p>
     <h2>Evidence retrieved, by PubMed publication type</h2>
     <div class="bars">${counts.map(([t, n]) => `<div><span>${esc(t)}</span><span class="bar ${STRONG.includes(t) ? "strong" : ""}" style="width:${(100 * n) / max}%"></span><span>${n}</span></div>`).join("") || "<p>None</p>"}</div>

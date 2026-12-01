@@ -59,3 +59,22 @@ def test_rejects_missing_citations():
 
 def test_insufficient_without_citations_passes():
     assert check_verdict(draft(label="Insufficient", confidence="low", citations=()), []) == []
+
+
+def test_strictness_strong_types():
+    clinical = [rec("1", "Clinical Trial")]
+    assert any("rests on no" in r for r in check_verdict(draft(label="Supported"), clinical))
+    assert check_verdict(draft(label="Supported"), clinical, "lenient") == []
+    rct = [rec("1", "Randomized Controlled Trial")]
+    assert check_verdict(draft(label="Supported"), rct, "standard") == []
+    assert any("rests on no" in r for r in check_verdict(draft(label="Supported"), rct, "strict"))
+
+
+def test_strictness_high_confidence_threshold():
+    two = [rec("1", "Meta-Analysis"), rec("2", "Systematic Review")]
+    three = two + [rec("3", "Meta-Analysis")]
+    d = draft(confidence="high", citations=("1",))
+    assert check_verdict(d, two, "lenient") == []
+    assert any("at least 3" in r for r in check_verdict(d, two, "standard"))
+    assert check_verdict(d, three, "strict") == []
+    assert any("at least 2" in r for r in check_verdict(d, [rec("1", "Meta-Analysis")], "lenient"))

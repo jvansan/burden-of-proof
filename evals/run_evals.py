@@ -67,7 +67,7 @@ grounding = OutputEvaluator(
 
 
 async def task(case: Case[str, str]) -> str:
-    verdict = await asyncio.to_thread(check_claim, case.input, False)
+    verdict = await asyncio.to_thread(check_claim, case.input, use_cache=False)
     return verdict.model_dump_json()
 
 

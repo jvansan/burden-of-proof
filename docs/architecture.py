@@ -24,14 +24,16 @@ with Diagram("Burden of Proof", filename="docs/architecture", outformat="png", s
             searcher = Python("Searcher\n(Haiku 4.5)")
             analyst = Python("Analyst\n(Sonnet 4.6)")
             skeptic = Python("Skeptic\n(Sonnet 4.6)")
-        bedrock = Bedrock("Amazon Bedrock")
+        bedrock = Bedrock("Amazon Bedrock\n(Claude models)")
+        guard = Bedrock("Bedrock Guardrails\n(block advice, mask PII)")
 
-    user >> Edge(label="1  claim") >> fn
-    fn >> Edge(label="2  cache lookup") >> cache
-    fn >> Edge(label="3") >> searcher
-    searcher >> Edge(label="4  search") >> pubmed
-    searcher >> Edge(label="5") >> analyst
-    analyst >> Edge(label="6  draft") >> skeptic
-    skeptic >> Edge(label="7  reject (max 2)", style="dashed", color="firebrick") >> analyst
+    user >> Edge(label="1  claim + settings") >> fn
+    fn >> Edge(label="2  screen input") >> guard
+    fn >> Edge(label="3  cache lookup") >> cache
+    fn >> Edge(label="4") >> searcher
+    searcher >> Edge(label="5  filtered search") >> pubmed
+    searcher >> Edge(label="6") >> analyst
+    analyst >> Edge(label="7  draft") >> skeptic
+    skeptic >> Edge(label="8  reject (0-3 rewrites)", style="dashed", color="firebrick") >> analyst
     [searcher, analyst, skeptic] >> Edge(style="dotted") >> bedrock
     fn >> Edge(style="dotted") >> logs
